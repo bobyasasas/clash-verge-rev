@@ -10,6 +10,7 @@ use crate::{
 };
 use anyhow::{Context as _, Result, bail};
 use clash_verge_subscription::decode_subscription;
+use std::borrow::Cow;
 use std::time::Duration;
 use tokio::fs;
 use tristr::alias::String;
@@ -206,7 +207,10 @@ pub(crate) async fn download_subscription(
         suggested_name: document.filename,
         update_interval_minutes: document.update_interval_minutes,
         home: document.home.map(Into::into),
-        body: document.body.into(),
+        body: match document.body {
+            Cow::Borrowed(text) => text.into(),
+            Cow::Owned(text) => text.into(),
+        },
         url,
         extra,
     })

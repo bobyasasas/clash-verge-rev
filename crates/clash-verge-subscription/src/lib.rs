@@ -1,5 +1,6 @@
 mod deep_link;
 mod error;
+mod v2ray;
 
 pub use deep_link::{SubscriptionLink, decode_subscription_link};
 pub use error::SubscriptionError;
@@ -7,10 +8,11 @@ pub use error::SubscriptionError;
 use http::HeaderMap;
 use percent_encoding::percent_decode_str;
 use serde_yaml_ng::Mapping;
+use std::borrow::Cow;
 use url::Url;
 
 pub struct SubscriptionDocument<'a> {
-    pub body: &'a str,
+    pub body: Cow<'a, str>,
     pub filename: Option<String>,
     pub usage: Option<SubscriptionUsage>,
     pub update_interval_minutes: Option<u64>,
@@ -30,11 +32,15 @@ pub fn decode_subscription<'a>(
     body: &'a str,
 ) -> Result<SubscriptionDocument<'a>, SubscriptionError> {
     let body = body.trim_start_matches('\u{feff}');
-    let yaml = serde_yaml_ng::from_str::<Mapping>(body).map_err(SubscriptionError::InvalidYaml)?;
-
-    if !yaml.contains_key("proxies") && !yaml.contains_key("proxy-providers") {
-        return Err(SubscriptionError::MissingProviders);
-    }
+    let decoded_body = match serde_yaml_ng::from_str::<Mapping>(body) {
+        Ok(yaml) if yaml.contains_key("proxies") || yaml.contains_key("proxy-providers") => Cow::Borrowed(body),
+        Ok(_) => v2ray::convert_v2ray_subscription(body)
+            .map(Cow::Owned)
+            .ok_or(SubscriptionError::MissingProviders)?,
+        Err(err) => v2ray::convert_v2ray_subscription(body)
+            .map(Cow::Owned)
+            .ok_or(SubscriptionError::InvalidYaml(err))?,
+    };
 
     let usage = headers.iter().find_map(|(name, value)| {
         let prefix = name.as_str().strip_suffix("subscription-userinfo")?;
@@ -60,7 +66,7 @@ pub fn decode_subscription<'a>(
         .and_then(normalize_profile_home_url);
 
     Ok(SubscriptionDocument {
-        body,
+        body: decoded_body,
         filename: subscription_filename(url, headers),
         usage,
         update_interval_minutes,
@@ -270,6 +276,190 @@ mod tests {
         let document = decode_subscription(&url, &headers, "proxies: []")?;
         assert_eq!(document.update_interval_minutes, None);
         assert_eq!(document.filename.as_deref(), Some("My Profile.yaml"));
+        Ok(())
+    }
+
+    #[test]
+    fn converts_base64_v2ray_wireguard_subscription_to_clash_yaml() -> Result<(), Box<dyn std::error::Error>> {
+        use base64::{Engine as _, engine::general_purpose::STANDARD};
+        use serde_yaml_ng::Value;
+
+        let uri = "wireguard://aGK7JnaFoSBIhhDoUXdjmgJRmBytxK%2FSBHAQ5kZ7G0U%3D@ros.592850.com:33820?publickey=8sgBVxjBoZpycudEDfZosVmh9%2F4AhxJvtehhG1TcvT0%3D&reserved=0%2C0%2C0&address=172.16.177.9%2F32&mtu=1380#CN-HK-WGIPLC";
+        let body = STANDARD.encode(uri);
+        let url = Url::parse("https://example.com/v2ray-sub")?;
+        let mut headers = HeaderMap::new();
+        headers.insert(
+            "subscription-userinfo",
+            HeaderValue::from_static("upload=10; download=20; total=30; expire=40"),
+        );
+
+        let document = decode_subscription(&url, &headers, &body)?;
+        let usage = document.usage.ok_or("missing subscription usage")?;
+        assert_eq!(
+            (usage.upload, usage.download, usage.total, usage.expire),
+            (10, 20, 30, 40)
+        );
+
+        let parsed: Mapping = serde_yaml_ng::from_str(&document.body)?;
+        let proxies = parsed
+            .get("proxies")
+            .and_then(Value::as_sequence)
+            .ok_or("missing proxies sequence")?;
+        assert_eq!(proxies.len(), 1);
+        let wg = proxies[0].as_mapping().ok_or("proxy should be a mapping")?;
+        assert_eq!(wg.get("name").and_then(Value::as_str), Some("CN-HK-WGIPLC"));
+        assert_eq!(wg.get("type").and_then(Value::as_str), Some("wireguard"));
+        assert_eq!(wg.get("server").and_then(Value::as_str), Some("ros.592850.com"));
+        assert_eq!(wg.get("port").and_then(Value::as_u64), Some(33820));
+        assert_eq!(
+            wg.get("private-key").and_then(Value::as_str),
+            Some("aGK7JnaFoSBIhhDoUXdjmgJRmBytxK/SBHAQ5kZ7G0U=")
+        );
+        assert_eq!(
+            wg.get("public-key").and_then(Value::as_str),
+            Some("8sgBVxjBoZpycudEDfZosVmh9/4AhxJvtehhG1TcvT0=")
+        );
+        assert_eq!(wg.get("ip").and_then(Value::as_str), Some("172.16.177.9"));
+        assert_eq!(wg.get("mtu").and_then(Value::as_u64), Some(1380));
+        assert_eq!(wg.get("udp").and_then(Value::as_bool), Some(true));
+        let reserved: Vec<u64> = wg
+            .get("reserved")
+            .and_then(Value::as_sequence)
+            .ok_or("missing reserved")?
+            .iter()
+            .filter_map(Value::as_u64)
+            .collect();
+        assert_eq!(reserved, vec![0, 0, 0]);
+
+        let groups = parsed
+            .get("proxy-groups")
+            .and_then(Value::as_sequence)
+            .ok_or("missing proxy-groups")?;
+        assert_eq!(groups.len(), 2);
+        assert_eq!(groups[0].get("name").and_then(Value::as_str), Some("PROXY"));
+        assert_eq!(groups[0].get("type").and_then(Value::as_str), Some("select"));
+        assert_eq!(groups[1].get("name").and_then(Value::as_str), Some("AUTO"));
+        assert_eq!(groups[1].get("type").and_then(Value::as_str), Some("url-test"));
+
+        let rules = parsed
+            .get("rules")
+            .and_then(Value::as_sequence)
+            .ok_or("missing rules")?;
+        assert!(
+            rules
+                .iter()
+                .any(|r| r.as_str() == Some("IP-CIDR,192.168.0.0/16,DIRECT,no-resolve"))
+        );
+        assert_eq!(rules.last().and_then(Value::as_str), Some("MATCH,PROXY"));
+        Ok(())
+    }
+
+    #[test]
+    fn converts_plaintext_wireguard_variants_preserving_keys_and_ipv6() -> Result<(), Box<dyn std::error::Error>> {
+        use serde_yaml_ng::Value;
+
+        // Colon in fragment can parse as a YAML mapping; subscription decoding must still treat it as v2ray.
+        let body = "\
+wg://abc+def/123=@[2606:4700:d0::a29f:c001]:2408?publicKey=pub+key/456=&presharedkey=psk+789=&reserved=rB4A&address=172.16.0.2/32,[2606:4700:110::2]/128&keepalive=25&wn=2&dns=1.1.1.1,8.8.8.8&remote_dns_resolve=true#Region: WARP
+";
+        let url = Url::parse("https://example.com/wg.txt")?;
+        let document = decode_subscription(&url, &HeaderMap::new(), body)?;
+        let parsed: Mapping = serde_yaml_ng::from_str(&document.body)?;
+        let wg = parsed
+            .get("proxies")
+            .and_then(Value::as_sequence)
+            .and_then(|list| list.first())
+            .and_then(Value::as_mapping)
+            .ok_or("missing wireguard proxy")?;
+
+        assert_eq!(wg.get("name").and_then(Value::as_str), Some("Region: WARP"));
+        assert_eq!(
+            wg.get("server").and_then(Value::as_str),
+            Some("2606:4700:d0::a29f:c001")
+        );
+        assert_eq!(wg.get("port").and_then(Value::as_u64), Some(2408));
+        assert_eq!(wg.get("private-key").and_then(Value::as_str), Some("abc+def/123="));
+        assert_eq!(wg.get("public-key").and_then(Value::as_str), Some("pub+key/456="));
+        assert_eq!(wg.get("pre-shared-key").and_then(Value::as_str), Some("psk+789="));
+        assert_eq!(wg.get("ip").and_then(Value::as_str), Some("172.16.0.2"));
+        assert_eq!(wg.get("ipv6").and_then(Value::as_str), Some("2606:4700:110::2"));
+        assert_eq!(wg.get("persistent-keepalive").and_then(Value::as_u64), Some(25));
+        assert_eq!(wg.get("workers").and_then(Value::as_u64), Some(2));
+        assert_eq!(wg.get("remote-dns-resolve").and_then(Value::as_bool), Some(true));
+        let reserved: Vec<u64> = wg
+            .get("reserved")
+            .and_then(Value::as_sequence)
+            .ok_or("missing reserved")?
+            .iter()
+            .filter_map(Value::as_u64)
+            .collect();
+        assert_eq!(reserved, vec![172, 30, 0]);
+        Ok(())
+    }
+
+    #[test]
+    fn converts_mixed_v2ray_subscription_and_deduplicates_names() -> Result<(), Box<dyn std::error::Error>> {
+        use base64::{Engine as _, engine::general_purpose::STANDARD};
+        use serde_yaml_ng::Value;
+
+        let vmess_payload = STANDARD.encode(
+            r#"{"v":"2","ps":"PROXY","add":"vmess.example.com","port":"443","id":"11111111-1111-1111-1111-111111111111","aid":"0","net":"ws","host":"cdn.example.com","path":"/ws","tls":"tls"}"#,
+        );
+        let raw_lines = format!(
+            "\
+# comment line
+wireguard://priv1=@wg.example.com:51820?publickey=pub1=&address=172.16.0.2/32#NodeA
+wireguard://priv2=@wg2.example.com:51820?publickey=pub2=&address=172.16.0.3/32#NodeA
+vless://22222222-2222-2222-2222-222222222222@vless.example.com:443?security=reality&sni=example.com&pbk=pubkey123&sid=abcd&fp=chrome#DIRECT
+vmess://{vmess_payload}
+trojan://secret@trojan.example.com:443?sni=trojan.example.com#TrojanNode
+"
+        );
+        let body = STANDARD.encode(raw_lines);
+        let url = Url::parse("https://example.com/mixed")?;
+        let document = decode_subscription(&url, &HeaderMap::new(), &body)?;
+        let parsed: Mapping = serde_yaml_ng::from_str(&document.body)?;
+
+        let proxies = parsed
+            .get("proxies")
+            .and_then(Value::as_sequence)
+            .ok_or("missing proxies")?;
+        let names: Vec<&str> = proxies
+            .iter()
+            .filter_map(|p| p.get("name").and_then(Value::as_str))
+            .collect();
+        assert_eq!(names, vec!["NodeA", "NodeA 2", "DIRECT 2", "PROXY", "TrojanNode"]);
+
+        let groups = parsed
+            .get("proxy-groups")
+            .and_then(Value::as_sequence)
+            .ok_or("missing proxy-groups")?;
+        assert_eq!(groups[0].get("name").and_then(Value::as_str), Some("PROXY 2"));
+        let rules = parsed
+            .get("rules")
+            .and_then(Value::as_sequence)
+            .ok_or("missing rules")?;
+        assert_eq!(rules.last().and_then(Value::as_str), Some("MATCH,PROXY 2"));
+        Ok(())
+    }
+
+    #[test]
+    fn preserves_errors_for_non_subscription_payloads() -> Result<(), Box<dyn std::error::Error>> {
+        let url = Url::parse("https://example.com/sub")?;
+        let headers = HeaderMap::new();
+
+        assert!(matches!(
+            decode_subscription(&url, &headers, "mode: rule\nport: 7890\n"),
+            Err(SubscriptionError::MissingProviders)
+        ));
+        assert!(matches!(
+            decode_subscription(&url, &headers, "<html><body>502 Bad Gateway</body></html>"),
+            Err(SubscriptionError::InvalidYaml(_))
+        ));
+        assert!(matches!(
+            decode_subscription(&url, &headers, "wireguard://priv=@host:51820#MissingPublicKey"),
+            Err(SubscriptionError::InvalidYaml(_))
+        ));
         Ok(())
     }
 }

@@ -4,9 +4,11 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
+base64 = "0.23.1"
 thiserror = { workspace = true }
 http = "1.6.0"
 percent-encoding = "2.3.2"
+serde_json = { workspace = true }
 serde_yaml_ng = { workspace = true }
 url = "2.5.9"
 
