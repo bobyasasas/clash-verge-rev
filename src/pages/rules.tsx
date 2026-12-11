@@ -12,6 +12,7 @@ import {
 import { ScrollTopButton } from '@/components/layout/scroll-top-button'
 import { ProviderButton } from '@/components/rule/provider-button'
 import RuleItem from '@/components/rule/rule-item'
+import { RuleProfileButton } from '@/components/rule/rule-profile-manager'
 import { usePageSearch } from '@/hooks/use-page-search'
 import { useVisibility } from '@/hooks/use-visibility'
 import { useAppRefreshers, useRulesData } from '@/providers/app-data-context'
@@ -61,6 +62,12 @@ const RulesPage = () => {
       }}
       header={
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+          <RuleProfileButton
+            onApplied={() => {
+              refreshRules()
+              refreshRuleProviders()
+            }}
+          />
           <ProviderButton />
         </Box>
       }

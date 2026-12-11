@@ -1,9 +1,11 @@
 mod field;
 mod merge;
+mod rule_profile;
 mod script;
 mod seq;
 mod tun;
 
+pub use rule_profile::{BUILTIN_RULE_PRESETS, BuiltinRulePreset, find_builtin_rule_preset, validate_rule_profile_yaml};
 pub use seq::SeqMap;
 
 use self::{
@@ -62,6 +64,7 @@ pub struct RenderSettings {
 #[derive(Debug)]
 pub struct RenderProfile {
     pub config: Mapping,
+    pub rule_profile: Option<Mapping>,
     pub merge_item: Arc<ChainItem>,
     pub script_item: Arc<ChainItem>,
     pub rules_item: Arc<ChainItem>,
@@ -491,7 +494,7 @@ fn builtin_hy_alpn(mut config: Mapping) -> Mapping {
 
 fn cleanup_proxy_groups(mut config: Mapping) -> Mapping {
     // built-in proxies docs: https://wiki.metacubex.one/config/proxies/built-in
-    const BUILTIN_POLICIES: &[&str] = &["DIRECT", "REJECT", "REJECT-DROP", "PASS", "PASS-RULE"];
+    const BUILTIN_POLICIES: &[&str] = &["DIRECT", "REJECT", "REJECT-DROP", "PASS", "PASS-RULE", "COMPATIBLE"];
 
     let proxy_names = config
         .get("proxies")
@@ -553,11 +556,21 @@ fn cleanup_proxy_groups(mut config: Mapping) -> Mapping {
             });
         }
 
-        if let Some(Value::Sequence(proxies)) = group_map.get_mut("proxies") {
+        let includes_all = ["include-all", "include-all-proxies", "include-all-providers"]
+            .iter()
+            .any(|key| group_map.get(*key).and_then(Value::as_bool) == Some(true));
+
+        let remove_empty_proxies = if let Some(Value::Sequence(proxies)) = group_map.get_mut("proxies") {
             proxies.retain(|proxy| match proxy {
                 Value::String(name) => allowed_names.contains(name.as_str()) || has_valid_provider,
                 _ => true,
             });
+            includes_all && proxies.is_empty()
+        } else {
+            false
+        };
+        if remove_empty_proxies {
+            group_map.remove("proxies");
         }
     }
 
@@ -652,12 +665,11 @@ pub async fn render<Fut: Future<Output = ScriptOutcome> + Send>(
         #[cfg(target_os = "linux")]
         tproxy_enabled,
     } = settings;
-    let config = apply_sequence_overrides(
-        profile.config,
-        profile.rules_item,
-        profile.proxies_item,
-        profile.groups_item,
-    );
+    let config = match profile.rule_profile {
+        Some(rule_profile) => rule_profile::apply_rule_profile(profile.config, rule_profile),
+        None => profile.config,
+    };
+    let config = apply_sequence_overrides(config, profile.rules_item, profile.proxies_item, profile.groups_item);
     let mut profile_keys = lowercase_config_keys(&config).collect();
     let mut chain_logs = HashMap::new();
     let gui_tun_keys = gui_tun_keys(&clash_config);

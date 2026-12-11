@@ -78,5 +78,49 @@
       },
       "title": "编辑规则"
     }
+  },
+  "profiles": {
+    "title": "规则配置",
+    "followProfile": "跟随订阅默认",
+    "followProfileDesc": "使用当前节点订阅自带的代理组与分流规则",
+    "active": "当前生效",
+    "builtinSection": "内置规则集",
+    "customSection": "自定义规则配置",
+    "emptyCustom": "尚未导入自定义规则配置，支持 Clash/Mihomo YAML 模板或远程链接",
+    "quickLabel": "规则配置",
+    "manage": "管理 / 导入",
+    "actions": {
+      "import": "导入规则配置",
+      "viewYaml": "查看 YAML",
+      "editYaml": "编辑 YAML",
+      "duplicate": "复制并自定义",
+      "update": "更新远程模板",
+      "delete": "删除"
+    },
+    "importModal": {
+      "title": "导入规则配置",
+      "tabs": {
+        "remote": "远程链接",
+        "local": "本地文件 / YAML"
+      },
+      "name": "名称（可选，远程链接可自动提取）",
+      "nameRequired": "名称",
+      "desc": "备注描述（可选）",
+      "url": "规则配置链接（http:// 或 https://）",
+      "chooseFile": "选择 .yaml / .yml 文件",
+      "yamlContent": "YAML 内容（支持 rules / rule-providers / proxy-groups，自动忽略 proxies）",
+      "useClashProxy": "通过当前代理下载",
+      "hint": "节点与规则已解耦：切换或导入规则配置时会保留当前订阅的所有节点，仅应用规则与代理组。"
+    },
+    "notifications": {
+      "switched": "已切换规则配置：{{name}}",
+      "imported": "规则配置已导入",
+      "duplicated": "已创建可编辑副本：{{name}}",
+      "updated": "规则配置已更新",
+      "deleted": "规则配置已删除",
+      "saved": "规则配置已保存",
+      "invalidUrl": "请输入以 http:// 或 https:// 开头的有效链接",
+      "nameAndContentRequired": "请填写名称和 YAML 内容"
+    }
   }
 }

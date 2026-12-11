@@ -21,6 +21,7 @@ pub static BACKUP_DIR: &str = "clash-verge-rev-backup-dev";
 pub static CLASH_CONFIG: &str = "config.yaml";
 pub static VERGE_CONFIG: &str = "verge.yaml";
 pub static PROFILE_YAML: &str = "profiles.yaml";
+pub static RULE_PROFILES_YAML: &str = "rule_profiles.yaml";
 /// Marks that the one-shot raise of too-short auto-update intervals has already run.
 pub static UPDATE_INTERVAL_MIGRATED: &str = ".update-interval-migrated";
 
@@ -49,6 +50,10 @@ pub fn app_resources_dir() -> Result<PathBuf> {
 
 pub fn app_profiles_dir() -> Result<PathBuf> {
     Ok(app_home_dir()?.join("profiles"))
+}
+
+pub fn app_rule_profiles_dir() -> Result<PathBuf> {
+    Ok(app_home_dir()?.join("rule_profiles"))
 }
 
 pub fn app_icons_dir() -> Result<PathBuf> {
@@ -108,6 +113,10 @@ pub fn verge_path() -> Result<PathBuf> {
 
 pub fn profiles_path() -> Result<PathBuf> {
     Ok(app_home_dir()?.join(PROFILE_YAML))
+}
+
+pub fn rule_profiles_path() -> Result<PathBuf> {
+    Ok(app_home_dir()?.join(RULE_PROFILES_YAML))
 }
 
 pub fn update_interval_migrated_path() -> Result<PathBuf> {

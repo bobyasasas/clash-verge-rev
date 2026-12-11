@@ -728,6 +728,50 @@ export interface TranslationResources {
         }
         title: string
       }
+      profiles: {
+        actions: {
+          delete: string
+          duplicate: string
+          editYaml: string
+          import: string
+          update: string
+          viewYaml: string
+        }
+        active: string
+        builtinSection: string
+        customSection: string
+        emptyCustom: string
+        followProfile: string
+        followProfileDesc: string
+        importModal: {
+          chooseFile: string
+          desc: string
+          hint: string
+          name: string
+          nameRequired: string
+          tabs: {
+            local: string
+            remote: string
+          }
+          title: string
+          url: string
+          useClashProxy: string
+          yamlContent: string
+        }
+        manage: string
+        notifications: {
+          deleted: string
+          duplicated: string
+          imported: string
+          invalidUrl: string
+          nameAndContentRequired: string
+          saved: string
+          switched: string
+          updated: string
+        }
+        quickLabel: string
+        title: string
+      }
     }
     settings: {
       components: {

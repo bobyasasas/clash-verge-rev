@@ -158,6 +158,42 @@ export const commands = {
     __TAURI_INVOKE<ValidationOutcome>('save_profile_file', { index, fileData }),
   getNextUpdateTime: (uid: string) =>
     __TAURI_INVOKE<number | null>('get_next_update_time', { uid }),
+  getRuleProfiles: () =>
+    __TAURI_INVOKE<RuleProfilesState_Serialize>('get_rule_profiles'),
+  selectRuleProfile: (uid: string | null) =>
+    __TAURI_INVOKE<ValidationOutcome>('select_rule_profile', { uid }),
+  createRuleProfile: (name: string, desc: string | null, content: string) =>
+    __TAURI_INVOKE<RuleProfileInfo_Serialize>('create_rule_profile', {
+      name,
+      desc,
+      content,
+    }),
+  importRuleProfile: (
+    url: string,
+    name: string | null,
+    desc: string | null,
+    useClashProxy: boolean | null,
+  ) =>
+    __TAURI_INVOKE<RuleProfileInfo_Serialize>('import_rule_profile', {
+      url,
+      name,
+      desc,
+      useClashProxy,
+    }),
+  updateRuleProfile: (uid: string, useClashProxy: boolean | null) =>
+    __TAURI_INVOKE<RuleProfileInfo_Serialize>('update_rule_profile', {
+      uid,
+      useClashProxy,
+    }),
+  readRuleProfileContent: (uid: string) =>
+    __TAURI_INVOKE<string>('read_rule_profile_content', { uid }),
+  saveRuleProfileContent: (uid: string, content: string) =>
+    __TAURI_INVOKE<ValidationOutcome>('save_rule_profile_content', {
+      uid,
+      content,
+    }),
+  deleteRuleProfile: (uid: string) =>
+    __TAURI_INVOKE<ValidationOutcome>('delete_rule_profile', { uid }),
   createLocalBackup: () => __TAURI_INVOKE<null>('create_local_backup'),
   listLocalBackup: () => __TAURI_INVOKE<LocalBackupFile[]>('list_local_backup'),
   deleteLocalBackup: (filename: string) =>
@@ -1002,6 +1038,46 @@ export type ProxyViewV1_Serialize = {
   records: { [key in string]: ProxyNodeView_Serialize }
   standalone: string[]
   providers: ProxyProviderView_Serialize[]
+}
+
+export type RuleProfileInfo =
+  | RuleProfileInfo_Serialize
+  | RuleProfileInfo_Deserialize
+
+export type RuleProfileInfo_Deserialize = {
+  uid: string
+  name: string
+  desc: string
+  source: string
+  url?: string | null
+  updated?: number | null
+  readonly: boolean
+  tags: string[]
+}
+
+export type RuleProfileInfo_Serialize = {
+  uid: string
+  name: string
+  desc: string
+  source: string
+  url: string | null
+  updated: number | null
+  readonly: boolean
+  tags: string[]
+}
+
+export type RuleProfilesState =
+  | RuleProfilesState_Serialize
+  | RuleProfilesState_Deserialize
+
+export type RuleProfilesState_Deserialize = {
+  current?: string | null
+  items: RuleProfileInfo_Deserialize[]
+}
+
+export type RuleProfilesState_Serialize = {
+  current: string | null
+  items: RuleProfileInfo_Serialize[]
 }
 
 export type RunStateView = RunStateView_Serialize | RunStateView_Deserialize

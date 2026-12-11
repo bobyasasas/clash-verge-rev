@@ -78,5 +78,49 @@
       },
       "title": "ルールを編集"
     }
+  },
+  "profiles": {
+    "title": "Rule Profiles",
+    "followProfile": "Follow Subscription",
+    "followProfileDesc": "Use proxy groups and routing rules bundled with the active subscription",
+    "active": "Active",
+    "builtinSection": "Built-in Presets",
+    "customSection": "Custom Rule Profiles",
+    "emptyCustom": "No custom rule profiles yet. Import a Clash/Mihomo YAML template or URL.",
+    "quickLabel": "Rule Profile",
+    "manage": "Manage",
+    "actions": {
+      "import": "Import Rule Profile",
+      "viewYaml": "View YAML",
+      "editYaml": "Edit YAML",
+      "duplicate": "Duplicate & Customize",
+      "update": "Update",
+      "delete": "Delete"
+    },
+    "importModal": {
+      "title": "Import Rule Profile",
+      "tabs": {
+        "remote": "Remote URL",
+        "local": "Local File / YAML"
+      },
+      "name": "Name (optional for URL)",
+      "nameRequired": "Name",
+      "desc": "Description (optional)",
+      "url": "Rule Config URL (http:// or https://)",
+      "chooseFile": "Choose .yaml / .yml File",
+      "yamlContent": "YAML Content (rules / rule-providers / proxy-groups; proxies are ignored)",
+      "useClashProxy": "Download via Clash proxy",
+      "hint": "Nodes and rules are decoupled. Active subscription proxies are preserved; only rules and groups apply."
+    },
+    "notifications": {
+      "switched": "Switched rule profile: {{name}}",
+      "imported": "Rule profile imported",
+      "duplicated": "Created editable copy: {{name}}",
+      "updated": "Rule profile updated",
+      "deleted": "Rule profile deleted",
+      "saved": "Rule profile saved",
+      "invalidUrl": "Please enter a valid http:// or https:// URL",
+      "nameAndContentRequired": "Name and YAML content are required"
+    }
   }
 }

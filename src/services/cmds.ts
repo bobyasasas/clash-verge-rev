@@ -28,6 +28,7 @@ export type {
   ListenerTransport,
   ListenerProbe,
   UnlockItem,
+  RuleProfileInfo,
 } from './bindings'
 
 export async function copyClashEnv() {
@@ -88,6 +89,56 @@ export async function updateProfile(index: string, option?: IProfileOption) {
 
 export async function deleteProfile(index: string) {
   return commands.deleteProfile(index)
+}
+
+export async function getRuleProfiles() {
+  return commands.getRuleProfiles()
+}
+
+export async function selectRuleProfile(uid: string | null) {
+  return (await commands.selectRuleProfile(uid)).status === 'valid'
+}
+
+export async function createRuleProfile(
+  name: string,
+  content: string,
+  desc?: string | null,
+) {
+  return commands.createRuleProfile(name, desc ?? null, content)
+}
+
+export async function importRuleProfile(
+  url: string,
+  options?: {
+    name?: string | null
+    desc?: string | null
+    useClashProxy?: boolean
+  },
+) {
+  return commands.importRuleProfile(
+    url,
+    options?.name ?? null,
+    options?.desc ?? null,
+    options?.useClashProxy ?? false,
+  )
+}
+
+export async function updateRuleProfile(uid: string, useClashProxy?: boolean) {
+  return commands.updateRuleProfile(uid, useClashProxy ?? false)
+}
+
+export async function readRuleProfileContent(uid: string) {
+  return commands.readRuleProfileContent(uid)
+}
+
+export async function saveRuleProfileContent(uid: string, content: string) {
+  return (
+    (await commands.saveRuleProfileContent(uid, content)).status === 'valid'
+  )
+}
+
+export async function deleteRuleProfile(uid: string) {
+  return (await commands.deleteRuleProfile(uid)).status === 'valid'
 }
 
 export async function patchProfile(index: string, profile: ProfilePatch) {

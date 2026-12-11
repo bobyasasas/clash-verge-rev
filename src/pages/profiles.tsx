@@ -43,6 +43,7 @@ import {
   ProfileViewer,
   type ProfileViewerRef,
 } from '@/components/profile/profile-viewer'
+import { RuleProfileQuickSwitch } from '@/components/rule/rule-profile-manager'
 import { ConfigViewer } from '@/components/setting/mods/config-viewer'
 import { useProfiles } from '@/hooks/use-profiles'
 import {
@@ -733,6 +734,7 @@ const ProfilePage = () => {
           overflowY: 'auto',
         }}
       >
+        <RuleProfileQuickSwitch />
         <DragDropProvider
           key={profileDndRevision}
           sensors={[profilePointerSensor, KeyboardSensor]}
