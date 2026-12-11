@@ -12,6 +12,16 @@ on:
         required: false
         type: boolean
         default: false
+      platforms:
+        description: 'Target platforms to build'
+        required: false
+        type: choice
+        default: all
+        options:
+          - all
+          - macos
+          - windows
+          - linux
   push:
     tags:
       - 'custom-*'
@@ -36,6 +46,7 @@ jobs:
       tag_name: ${{ steps.meta.outputs.tag_name }}
       version: ${{ steps.meta.outputs.version }}
       prerelease: ${{ steps.meta.outputs.prerelease }}
+      matrix: ${{ steps.meta.outputs.matrix }}
       release_id: ${{ steps.draft.outputs.release_id }}
     steps:
       - name: Checkout repository
@@ -49,6 +60,7 @@ jobs:
           if [ "${{ github.event_name }}" = "push" ]; then
             TAG_NAME="${GITHUB_REF_NAME}"
             PRERELEASE="false"
+            PLATFORMS="all"
           else
             INPUT_TAG="${{ github.event.inputs.tag }}"
             if [ -n "$INPUT_TAG" ]; then
@@ -57,10 +69,26 @@ jobs:
               TAG_NAME="custom-v${VERSION}-${GITHUB_RUN_NUMBER}"
             fi
             PRERELEASE="${{ github.event.inputs.prerelease }}"
+            PLATFORMS="${{ github.event.inputs.platforms || 'all' }}"
           fi
+          case "$PLATFORMS" in
+            macos)
+              MATRIX='[{"os":"macos-latest","target":"aarch64-apple-darwin"},{"os":"macos-latest","target":"x86_64-apple-darwin"}]'
+              ;;
+            windows)
+              MATRIX='[{"os":"windows-latest","target":"x86_64-pc-windows-msvc"}]'
+              ;;
+            linux)
+              MATRIX='[{"os":"ubuntu-22.04","target":"x86_64-unknown-linux-gnu"}]'
+              ;;
+            *)
+              MATRIX='[{"os":"macos-latest","target":"aarch64-apple-darwin"},{"os":"macos-latest","target":"x86_64-apple-darwin"},{"os":"windows-latest","target":"x86_64-pc-windows-msvc"},{"os":"ubuntu-22.04","target":"x86_64-unknown-linux-gnu"}]'
+              ;;
+          esac
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "tag_name=$TAG_NAME" >> "$GITHUB_OUTPUT"
           echo "prerelease=$PRERELEASE" >> "$GITHUB_OUTPUT"
+          echo "matrix=$MATRIX" >> "$GITHUB_OUTPUT"
 
       - name: Create or reuse draft release
         id: draft
@@ -92,15 +120,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - os: macos-latest
-            target: aarch64-apple-darwin
-          - os: macos-latest
-            target: x86_64-apple-darwin
-          - os: windows-latest
-            target: x86_64-pc-windows-msvc
-          - os: ubuntu-22.04
-            target: x86_64-unknown-linux-gnu
+        include: ${{ fromJSON(needs.prepare.outputs.matrix) }}
     runs-on: ${{ matrix.os }}
     steps:
       - name: Checkout repository
@@ -144,6 +164,28 @@ jobs:
           pnpm install --frozen-lockfile
           pnpm run prebuild ${{ matrix.target }}
 
+      - name: Configure optional Apple signing env
+        if: matrix.os == 'macos-latest'
+        shell: bash
+        env:
+          CERT: ${{ secrets.APPLE_CERTIFICATE }}
+          CERT_PASS: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          SIGN_ID: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          ID: ${{ secrets.APPLE_ID }}
+          PASS: ${{ secrets.APPLE_PASSWORD }}
+          TEAM: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          if [ -n "$CERT" ]; then
+            {
+              echo "APPLE_CERTIFICATE=$CERT"
+              echo "APPLE_CERTIFICATE_PASSWORD=$CERT_PASS"
+              echo "APPLE_SIGNING_IDENTITY=$SIGN_ID"
+              echo "APPLE_ID=$ID"
+              echo "APPLE_PASSWORD=$PASS"
+              echo "APPLE_TEAM_ID=$TEAM"
+            } >> "$GITHUB_ENV"
+          fi
+
       - name: Build and upload Tauri bundles
         uses: tauri-apps/tauri-action@v1.0.0
         env:
@@ -151,12 +193,6 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_KEY_PASSWORD }}
-          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
-          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
-          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
-          APPLE_ID: ${{ secrets.APPLE_ID }}
-          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
-          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         with:
           releaseId: ${{ needs.prepare.outputs.release_id }}
           tagName: ${{ needs.prepare.outputs.tag_name }}
