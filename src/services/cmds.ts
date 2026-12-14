@@ -9,6 +9,7 @@ import type {
   DownloadEvent,
   JsonValue,
   ListenerProbe,
+  Po0EntryInput_Deserialize as Po0EntryInput,
   ProxyPortSettings,
   UnlockItem,
   ProxyViewV1_Serialize as ProxyViewV1,
@@ -29,6 +30,9 @@ export type {
   ListenerProbe,
   UnlockItem,
   RuleProfileInfo,
+  Po0Entry_Serialize as Po0Entry,
+  Po0EntryInput_Deserialize as Po0EntryInput,
+  Po0EntryStatus_Serialize as Po0EntryStatus,
 } from './bindings'
 
 export async function copyClashEnv() {
@@ -139,6 +143,37 @@ export async function saveRuleProfileContent(uid: string, content: string) {
 
 export async function deleteRuleProfile(uid: string) {
   return (await commands.deleteRuleProfile(uid)).status === 'valid'
+}
+
+export async function getPo0State() {
+  return commands.getPo0State()
+}
+
+export async function updatePo0Settings(
+  autoConfirmEnabled: boolean,
+  confirmIntervalSeconds: number,
+) {
+  return commands.updatePo0Settings(autoConfirmEnabled, confirmIntervalSeconds)
+}
+
+export async function upsertPo0Entry(entry: Po0EntryInput) {
+  return commands.upsertPo0Entry(entry)
+}
+
+export async function deletePo0Entry(uid: string) {
+  return commands.deletePo0Entry(uid)
+}
+
+export async function checkPo0Entry(uid: string) {
+  return commands.checkPo0Entry(uid)
+}
+
+export async function whitelistPo0Entry(uid: string, forceAdd = true) {
+  return commands.whitelistPo0Entry(uid, forceAdd)
+}
+
+export async function confirmActivePo0Entries() {
+  return commands.confirmActivePo0Entries()
 }
 
 export async function patchProfile(index: string, profile: ProfilePatch) {

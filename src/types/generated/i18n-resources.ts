@@ -619,6 +619,61 @@ export interface TranslationResources {
         placeholders: {
           delayCheckUrl: string
         }
+        po0: {
+          actions: {
+            add: string
+            checkStatus: string
+            confirmNow: string
+            whitelistNow: string
+          }
+          badges: {
+            dynamicSlot: string
+            fixedSlot: string
+            keepAlive: string
+          }
+          button: string
+          description: string
+          editor: {
+            addTitle: string
+            alwaysKeepAlive: string
+            boundNodes: string
+            boundNodesPlaceholder: string
+            editTitle: string
+            enabled: string
+            endpoint: string
+            hint: string
+            name: string
+            slot: string
+            slotAuto: string
+            slotFixed: string
+          }
+          empty: string
+          labels: {
+            boundNodes: string
+            noBoundNodes: string
+            slotsUsage: string
+          }
+          notifications: {
+            confirmedAll: string
+            deleted: string
+            endpointRequired: string
+            invalidInterval: string
+            notWhitelisted: string
+            saved: string
+            settingsSaved: string
+            whitelisted: string
+          }
+          settings: {
+            autoConfirm: string
+            interval: string
+          }
+          status: {
+            notWhitelisted: string
+            unchecked: string
+            whitelisted: string
+          }
+          title: string
+        }
         provider: {
           actions: {
             update: string

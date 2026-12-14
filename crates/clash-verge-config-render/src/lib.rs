@@ -65,6 +65,7 @@ pub struct RenderSettings {
 pub struct RenderProfile {
     pub config: Mapping,
     pub rule_profile: Option<Mapping>,
+    pub direct_bypass_hosts: Vec<std::string::String>,
     pub merge_item: Arc<ChainItem>,
     pub script_item: Arc<ChainItem>,
     pub rules_item: Arc<ChainItem>,
@@ -647,6 +648,77 @@ fn merge_dns_config(mut config: Mapping, mut dns_config: Mapping) -> (Mapping, M
     (config, applied)
 }
 
+fn apply_direct_bypass_hosts(mut config: Mapping, hosts: &[std::string::String]) -> Mapping {
+    if hosts.is_empty() {
+        return config;
+    }
+
+    let mut prepended_rules = Vec::new();
+    let mut exclude_cidrs = Vec::new();
+
+    for raw in hosts {
+        let host = raw.trim();
+        if host.is_empty() {
+            continue;
+        }
+        match host.parse::<std::net::IpAddr>() {
+            Ok(std::net::IpAddr::V4(ip)) => {
+                let cidr = format!("{ip}/32");
+                prepended_rules.push(format!("IP-CIDR,{cidr},DIRECT,no-resolve"));
+                exclude_cidrs.push(cidr);
+            }
+            Ok(std::net::IpAddr::V6(ip)) => {
+                let cidr = format!("{ip}/128");
+                prepended_rules.push(format!("IP-CIDR6,{cidr},DIRECT,no-resolve"));
+                exclude_cidrs.push(cidr);
+            }
+            Err(_) => {
+                prepended_rules.push(format!("DOMAIN,{host},DIRECT"));
+            }
+        }
+    }
+
+    if !prepended_rules.is_empty() {
+        let existing_rules = match config.remove("rules") {
+            Some(Value::Sequence(seq)) => seq,
+            _ => Vec::new(),
+        };
+        let mut next_rules = Vec::with_capacity(prepended_rules.len() + existing_rules.len());
+        let mut seen = HashSet::new();
+        for rule in prepended_rules {
+            if seen.insert(rule.clone()) {
+                next_rules.push(Value::String(rule));
+            }
+        }
+        for rule in existing_rules {
+            let duplicate = rule.as_str().is_some_and(|s| seen.contains(s));
+            if !duplicate {
+                next_rules.push(rule);
+            }
+        }
+        config.insert(Value::from("rules"), Value::Sequence(next_rules));
+    }
+
+    if !exclude_cidrs.is_empty()
+        && let Some(Value::Mapping(tun)) = config.get_mut("tun")
+        && tun.get("enable").and_then(Value::as_bool) == Some(true)
+    {
+        let existing = match tun.remove("route-exclude-address") {
+            Some(Value::Sequence(seq)) => seq,
+            _ => Vec::new(),
+        };
+        let mut next_excludes = existing;
+        for cidr in exclude_cidrs {
+            if !next_excludes.iter().any(|v| v.as_str() == Some(cidr.as_str())) {
+                next_excludes.push(Value::String(cidr));
+            }
+        }
+        tun.insert(Value::from("route-exclude-address"), Value::Sequence(next_excludes));
+    }
+
+    config
+}
+
 pub async fn render<Fut: Future<Output = ScriptOutcome> + Send>(
     profile: RenderProfile,
     settings: RenderSettings,
@@ -715,6 +787,7 @@ pub async fn render<Fut: Future<Output = ScriptOutcome> + Send>(
     let config = authoritative.enforce(config);
     let config = ensure_tun_default_mtu(config);
     let config = ensure_lan_bind_address(config);
+    let config = apply_direct_bypass_hosts(config, &profile.direct_bypass_hosts);
 
     let config = cleanup_proxy_groups(config);
     let config = use_sort(config);
@@ -1688,5 +1761,47 @@ proxy-groups:
             .expect("proxies should be a sequence");
         assert_eq!(proxies.len(), 1);
         assert_eq!(proxies[0].as_str(), Some("DIRECT"));
+    }
+
+    #[test]
+    fn direct_bypass_hosts_prepends_rules_and_tun_excludes() {
+        let config: serde_yaml_ng::Mapping = serde_yaml_ng::from_str(
+            r"
+tun:
+  enable: true
+rules:
+  - MATCH,PROXY
+",
+        )
+        .expect("valid test yaml");
+
+        let rendered =
+            super::apply_direct_bypass_hosts(config, &["124.221.69.228".to_owned(), "po0.example.com".to_owned()]);
+
+        let rules: Vec<&str> = rendered
+            .get("rules")
+            .and_then(serde_yaml_ng::Value::as_sequence)
+            .expect("rules sequence")
+            .iter()
+            .filter_map(serde_yaml_ng::Value::as_str)
+            .collect();
+        assert_eq!(
+            rules,
+            vec![
+                "IP-CIDR,124.221.69.228/32,DIRECT,no-resolve",
+                "DOMAIN,po0.example.com,DIRECT",
+                "MATCH,PROXY",
+            ]
+        );
+
+        let excludes: Vec<&str> = rendered
+            .get("tun")
+            .and_then(|t| t.get("route-exclude-address"))
+            .and_then(serde_yaml_ng::Value::as_sequence)
+            .expect("tun route-exclude-address")
+            .iter()
+            .filter_map(serde_yaml_ng::Value::as_str)
+            .collect();
+        assert_eq!(excludes, vec!["124.221.69.228/32"]);
     }
 }

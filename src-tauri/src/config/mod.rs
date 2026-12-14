@@ -5,6 +5,7 @@ pub(crate) mod dns;
 mod encrypt;
 pub(crate) mod mihomo_yaml;
 mod mixed_port;
+pub(crate) mod po0;
 mod port;
 mod prfitem;
 pub mod profiles;

@@ -31,6 +31,7 @@ fn default_profile() -> RenderProfile {
     RenderProfile {
         config: Default::default(),
         rule_profile: None,
+        direct_bypass_hosts: Vec::new(),
         profile_name: Default::default(),
         merge_item: Arc::new(ChainItem {
             uid: "".into(),
@@ -177,8 +178,19 @@ async fn collect_profile_items(profiles: &IProfiles) -> Result<RenderProfile> {
         ..
     } = default_profile();
 
-    let (rule_profile, merge_item, script_item, rules_item, proxies_item, groups_item, global_merge, global_script) = tokio::join!(
+    let (
+        rule_profile,
+        direct_bypass_hosts,
+        merge_item,
+        script_item,
+        rules_item,
+        proxies_item,
+        groups_item,
+        global_merge,
+        global_script,
+    ) = tokio::join!(
         crate::config::rule_profiles::load_active_rule_profile_mapping(),
+        crate::config::po0::collect_po0_bypass_hosts(),
         chain_item_or_default(profiles.get_item(&merge_uid).ok(), || default_merge,),
         chain_item_or_default(profiles.get_item(&script_uid).ok(), || default_script,),
         chain_item_or_default(profiles.get_item(&rules_uid).ok(), || default_rules,),
@@ -192,6 +204,7 @@ async fn collect_profile_items(profiles: &IProfiles) -> Result<RenderProfile> {
     Ok(RenderProfile {
         config: current,
         rule_profile,
+        direct_bypass_hosts,
         merge_item,
         script_item,
         rules_item,

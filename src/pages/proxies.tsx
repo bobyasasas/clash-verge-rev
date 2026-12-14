@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { BaseDialog, BasePage, TooltipIcon } from '@/components/base'
+import { Po0WhitelistButton } from '@/components/proxy/po0-whitelist-dialog'
 import { ProviderButton } from '@/components/proxy/provider-button'
 import {
   parseChainConfigItems,
@@ -167,6 +168,7 @@ const ProxyPage = () => {
       }
       header={
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+          <Po0WhitelistButton />
           <ProviderButton />
 
           <ButtonGroup size="small">

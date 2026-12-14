@@ -437,6 +437,12 @@ async fn apply_activations(
         if !is_activation_current(generation) {
             return None;
         }
+        crate::core::po0::Po0Manager::global()
+            .ensure_whitelisted_for_node(&node)
+            .await;
+        if !is_activation_current(generation) {
+            return None;
+        }
         match select_node_with_timeout(&group_name, &node).await {
             Ok(()) => {
                 if !is_activation_current(generation) {

@@ -194,6 +194,28 @@ export const commands = {
     }),
   deleteRuleProfile: (uid: string) =>
     __TAURI_INVOKE<ValidationOutcome>('delete_rule_profile', { uid }),
+  getPo0State: () => __TAURI_INVOKE<Po0StateView_Serialize>('get_po0_state'),
+  updatePo0Settings: (
+    autoConfirmEnabled: boolean,
+    confirmIntervalSeconds: number,
+  ) =>
+    __TAURI_INVOKE<Po0StateView_Serialize>('update_po0_settings', {
+      autoConfirmEnabled,
+      confirmIntervalSeconds,
+    }),
+  upsertPo0Entry: (entry: Po0EntryInput_Deserialize) =>
+    __TAURI_INVOKE<Po0StateView_Serialize>('upsert_po0_entry', { entry }),
+  deletePo0Entry: (uid: string) =>
+    __TAURI_INVOKE<Po0StateView_Serialize>('delete_po0_entry', { uid }),
+  checkPo0Entry: (uid: string) =>
+    __TAURI_INVOKE<Po0EntryStatus_Serialize>('check_po0_entry', { uid }),
+  whitelistPo0Entry: (uid: string, forceAdd: boolean | null) =>
+    __TAURI_INVOKE<Po0EntryStatus_Serialize>('whitelist_po0_entry', {
+      uid,
+      forceAdd,
+    }),
+  confirmActivePo0Entries: () =>
+    __TAURI_INVOKE<Po0StateView_Serialize>('confirm_active_po0_entries'),
   createLocalBackup: () => __TAURI_INVOKE<null>('create_local_backup'),
   listLocalBackup: () => __TAURI_INVOKE<LocalBackupFile[]>('list_local_backup'),
   deleteLocalBackup: (filename: string) =>
@@ -728,6 +750,134 @@ export type PlatformVergeFields_Serialize = {
   verge_tproxy_port?: number | null
   verge_tproxy_enabled?: boolean | null
   enable_tray_speed?: boolean | null
+}
+
+export type Po0Config = Po0Config_Serialize | Po0Config_Deserialize
+
+export type Po0Config_Deserialize = {
+  auto_confirm_enabled?: boolean
+  confirm_interval_seconds?: number
+  entries?: Po0Entry_Deserialize[]
+}
+
+export type Po0Config_Serialize = {
+  auto_confirm_enabled: boolean
+  confirm_interval_seconds: number
+  entries: Po0Entry_Serialize[]
+}
+
+export type Po0Entry = Po0Entry_Serialize | Po0Entry_Deserialize
+
+export type Po0EntryInput = Po0EntryInput_Serialize | Po0EntryInput_Deserialize
+
+export type Po0EntryInput_Deserialize = {
+  uid?: string | null
+  name?: string | null
+  endpoint: string
+  slot?: number | null
+  bound_nodes: string[]
+  always_keep_alive: boolean
+  enabled: boolean
+}
+
+export type Po0EntryInput_Serialize = {
+  uid: string | null
+  name: string | null
+  endpoint: string
+  slot: number | null
+  bound_nodes: string[]
+  always_keep_alive: boolean
+  enabled: boolean
+}
+
+export type Po0EntryStatus =
+  | Po0EntryStatus_Serialize
+  | Po0EntryStatus_Deserialize
+
+export type Po0EntryStatus_Deserialize = {
+  uid: string
+  whitelisted?: boolean | null
+  firewall_enabled?: boolean | null
+  current_ip?: string | null
+  matched_slot?: number | null
+  used_slots?: number | null
+  limit?: number | null
+  whitelist: Po0WhitelistItem_Deserialize[]
+  last_action?: string | null
+  last_checked_at?: number | null
+  last_confirmed_at?: number | null
+  last_error?: string | null
+}
+
+export type Po0EntryStatus_Serialize = {
+  uid: string
+  whitelisted: boolean | null
+  firewall_enabled: boolean | null
+  current_ip: string | null
+  matched_slot: number | null
+  used_slots: number | null
+  limit: number | null
+  whitelist: Po0WhitelistItem_Serialize[]
+  last_action: string | null
+  last_checked_at: number | null
+  last_confirmed_at: number | null
+  last_error: string | null
+}
+
+export type Po0Entry_Deserialize = {
+  uid?: string
+  name?: string
+  /**  Full PO0 URL (e.g. `https://124.221.69.228/api/firewall/pgnfw_xxx[/add][?slot=0]`) or raw token (`pgnfw_xxx[@0]`). */
+  endpoint?: string
+  /**  Optional fixed slot (`@0`..`@4`). `None` uses dynamic FIFO rotation. */
+  slot?: number | null
+  /**  Clash proxy node names bound to this PO0 firewall entry. */
+  bound_nodes?: string[]
+  /**  Keep periodically confirming even when none of `bound_nodes` is currently active. */
+  always_keep_alive?: boolean
+  enabled?: boolean
+}
+
+export type Po0Entry_Serialize = {
+  uid: string
+  name: string
+  /**  Full PO0 URL (e.g. `https://124.221.69.228/api/firewall/pgnfw_xxx[/add][?slot=0]`) or raw token (`pgnfw_xxx[@0]`). */
+  endpoint: string
+  /**  Optional fixed slot (`@0`..`@4`). `None` uses dynamic FIFO rotation. */
+  slot: number | null
+  /**  Clash proxy node names bound to this PO0 firewall entry. */
+  bound_nodes: string[]
+  /**  Keep periodically confirming even when none of `bound_nodes` is currently active. */
+  always_keep_alive: boolean
+  enabled: boolean
+}
+
+export type Po0StateView = Po0StateView_Serialize | Po0StateView_Deserialize
+
+export type Po0StateView_Deserialize = {
+  config: Po0Config_Deserialize
+  statuses: Po0EntryStatus_Deserialize[]
+}
+
+export type Po0StateView_Serialize = {
+  config: Po0Config_Serialize
+  statuses: Po0EntryStatus_Serialize[]
+}
+
+export type Po0WhitelistItem =
+  | Po0WhitelistItem_Serialize
+  | Po0WhitelistItem_Deserialize
+
+export type Po0WhitelistItem_Deserialize = {
+  ip: string
+  slot?: number | null
+  is_current: boolean
+}
+
+export type Po0WhitelistItem_Serialize = {
+  ip: string
+  slot: number | null
+  is_current: boolean
 }
 
 export type PrfExtra = {

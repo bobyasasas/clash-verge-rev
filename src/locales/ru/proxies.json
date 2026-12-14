@@ -88,6 +88,61 @@
     "title": {
       "default": "Группы прокси",
       "chainMode": "Режим цепочки прокси"
+    },
+    "po0": {
+      "button": "PO0 Whitelist",
+      "title": "PO0 Node Binding & Whitelist",
+      "description": "Bind PO0 firewall endpoints and slots to proxy nodes. Bound nodes automatically confirm whitelist before use via direct IPv4 connection (bypassing proxy and TUN). Periodic checks run read-only GET first and only POST when the current /24 IP is missing.",
+      "empty": "No PO0 entries yet. Click Add to configure a PO0 endpoint/token, slot, and bound proxy nodes.",
+      "actions": {
+        "add": "Add PO0",
+        "confirmNow": "Confirm Active",
+        "checkStatus": "Check Status (GET)",
+        "whitelistNow": "Whitelist Now (POST)"
+      },
+      "settings": {
+        "autoConfirm": "Periodic Auto-Confirm",
+        "interval": "Interval (sec)"
+      },
+      "badges": {
+        "fixedSlot": "Slot @{{slot}}",
+        "dynamicSlot": "Dynamic Slot",
+        "keepAlive": "Always Keep Alive"
+      },
+      "labels": {
+        "boundNodes": "Bound Nodes",
+        "noBoundNodes": "None (manual / keep-alive only)",
+        "slotsUsage": "Slots: {{used}}/{{limit}}"
+      },
+      "status": {
+        "whitelisted": "Whitelisted",
+        "notWhitelisted": "Not Whitelisted",
+        "unchecked": "Not checked yet"
+      },
+      "editor": {
+        "addTitle": "Add PO0 Whitelist Entry",
+        "editTitle": "Edit PO0 Whitelist Entry",
+        "name": "Name (optional)",
+        "endpoint": "PO0 Endpoint URL or Token",
+        "slot": "Slot",
+        "slotAuto": "Auto (Dynamic FIFO)",
+        "slotFixed": "Fixed Slot @{{slot}}",
+        "boundNodes": "Bound Proxy Nodes",
+        "boundNodesPlaceholder": "Select or type node names",
+        "alwaysKeepAlive": "Always keep alive during periodic checks (even when unbound node is active)",
+        "enabled": "Enabled",
+        "hint": "Supports full po0fw URLs (https://124.221.69.228/api/firewall/pgnfw_xxx[/add][?slot=N]), custom host URLs, or bare tokens (pgnfw_xxx[@N]). Direct bypass rules and TUN exclusions are injected automatically."
+      },
+      "notifications": {
+        "endpointRequired": "PO0 endpoint URL or token is required",
+        "saved": "PO0 configuration saved",
+        "settingsSaved": "PO0 periodic settings saved",
+        "invalidInterval": "Interval must be between 15 and 3600 seconds",
+        "deleted": "PO0 entry deleted",
+        "confirmedAll": "Active PO0 entries confirmed",
+        "whitelisted": "Whitelisted (IP: {{ip}})",
+        "notWhitelisted": "Current egress IP is not in whitelist yet"
+      }
     }
   },
   "feedback": {

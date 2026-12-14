@@ -138,6 +138,7 @@ async fn init_startup_script() {
 
 async fn init_timer() {
     logging_error!(Type::Setup, Timer::global().init().await);
+    crate::core::po0::Po0Manager::global().init();
 }
 
 async fn init_hotkey() {

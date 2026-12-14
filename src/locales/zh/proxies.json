@@ -88,6 +88,61 @@
     "title": {
       "default": "代理组",
       "chainMode": "链式代理模式"
+    },
+    "po0": {
+      "button": "PO0 白名单",
+      "title": "PO0 节点绑定与自动白名单",
+      "description": "为代理节点绑定 PO0 防火墙地址与槽位：切换/使用绑定节点前自动走物理直连（自动注入 DIRECT 规则与 TUN 排除路由）完成加白；定时自动确认先只读 GET 检查，仅在当前 /24 网段缺失或槽位不符时 POST 补白。",
+      "empty": "尚未配置 PO0 条目，点击「添加配置」填入 PO0 订阅地址/Token、槽位并绑定节点。",
+      "actions": {
+        "add": "添加配置",
+        "confirmNow": "立即确认生效条目",
+        "checkStatus": "只读查询状态 (GET)",
+        "whitelistNow": "立即加白 (POST)"
+      },
+      "settings": {
+        "autoConfirm": "定时自动确认",
+        "interval": "巡检间隔（秒）"
+      },
+      "badges": {
+        "fixedSlot": "固定槽位 @{{slot}}",
+        "dynamicSlot": "流动槽位",
+        "keepAlive": "常驻确认"
+      },
+      "labels": {
+        "boundNodes": "绑定节点",
+        "noBoundNodes": "未绑定（仅手动或常驻确认）",
+        "slotsUsage": "槽位占用: {{used}}/{{limit}}"
+      },
+      "status": {
+        "whitelisted": "已在白名单",
+        "notWhitelisted": "未在白名单",
+        "unchecked": "尚未检查"
+      },
+      "editor": {
+        "addTitle": "添加 PO0 白名单配置",
+        "editTitle": "编辑 PO0 白名单配置",
+        "name": "名称（可选）",
+        "endpoint": "PO0 订阅地址或 Token",
+        "slot": "槽位",
+        "slotAuto": "自动（流动槽位 / FIFO）",
+        "slotFixed": "固定槽位 @{{slot}}",
+        "boundNodes": "绑定代理节点",
+        "boundNodesPlaceholder": "选择或输入节点名称",
+        "alwaysKeepAlive": "常驻定时确认（即使当前未选中绑定节点也定期巡检）",
+        "enabled": "启用",
+        "hint": "支持粘贴完整 po0fw 地址（如 https://124.221.69.228/api/firewall/pgnfw_xxx[/add][?slot=N]）、自定义域名同类地址或裸 Token（pgnfw_xxx[@N]）；系统会自动为其配置直连防代理劫持。"
+      },
+      "notifications": {
+        "endpointRequired": "请填写 PO0 订阅地址或 Token",
+        "saved": "PO0 配置已保存",
+        "settingsSaved": "PO0 定时设置已保存",
+        "invalidInterval": "巡检间隔须在 15 至 3600 秒之间",
+        "deleted": "PO0 配置已删除",
+        "confirmedAll": "已完成当前生效 PO0 条目确认",
+        "whitelisted": "当前出口已在白名单（IP: {{ip}}）",
+        "notWhitelisted": "当前出口 IP 尚未在白名单中"
+      }
     }
   },
   "feedback": {

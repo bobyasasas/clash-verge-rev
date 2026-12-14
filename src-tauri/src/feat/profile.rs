@@ -126,6 +126,9 @@ pub async fn switch_proxy_node(group_name: &str, proxy_name: &str, unfix: bool) 
     if unfix {
         mihomo.unfixed_proxy(group_name).await?;
     } else {
+        crate::core::po0::Po0Manager::global()
+            .ensure_whitelisted_for_node(proxy_name)
+            .await;
         mihomo.select_node_for_group(group_name, proxy_name).await?;
     }
 
