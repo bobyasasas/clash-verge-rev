@@ -227,6 +227,7 @@ jobs:
           ### 主要特性
           - 支持远程 \`http(s)\` 订阅返回 v2ray 格式（Base64 / 纯文本节点列表，含 \`wireguard://\` 及常见协议）自动转换为 Clash YAML。
           - 新增节点与代理规则解耦的「规则配置」管理：内置 5 套常见规则集（全能精细分流、大陆白名单、GFW 代理名单、隐私与去广告增强、纯本地极简分流）并支持导入/编辑自定义 Clash/Mihomo YAML 规则配置。
+          - 新增 PO0 节点绑定与防火墙白名单管理：支持配置 PO0 订阅地址/令牌与固定槽位、绑定节点使用前自动直连加白、后台定时只读检查与自动确认，以及自动注入 PO0 主机直连与 TUN 排除规则。
 
           ### 下载地址
           - **macOS (Apple Silicon / M 芯片)**: [Clash.Verge_${VERSION}_aarch64.dmg](${DOWNLOAD_URL}/Clash.Verge_${VERSION}_aarch64.dmg)
